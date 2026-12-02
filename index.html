@@ -2,176 +2,200 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>Nishanth's Portfolio</title>
     <style>
         @font-face {
             font-family: 'Montreal-Regular';
-            src: url('Montreal-Regular.woff') format('woff');
+            src: url('home/Montreal-Regular.woff') format('woff');
+            font-display: swap;
         }
-
         @font-face {
             font-family: 'Montreal-Bold';
-            src: url('Montreal-Bold.woff') format('woff');
+            src: url('home/Montreal-Bold.woff') format('woff');
+            font-display: swap;
         }
-        body {
+        html, body {
             margin: 0;
+            height: 100%;
             overflow: hidden;
-            background-color: black;
-            color: white;
-            font-family: 'Montreal-Regular';
+            background: #000;
+            color: #fff;
+            touch-action: none;
         }
+        body { font-family: 'Montreal-Regular', sans-serif; }
         canvas {
+            position: absolute;
+            inset: 0;
             display: block;
+            pointer-events: none;
         }
-        .content {
+        .page-wrapper {
+            position: fixed;
+            inset: 0;
+            transition: transform 2s ease-in-out;
+            will-change: transform;
+        }
+        .content, .enter {
             position: absolute;
-            top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
             text-align: center;
-            font-size: 14px;
             font-weight: bold;
             -webkit-text-fill-color: transparent;
             -webkit-text-stroke: 1px white;
-            background: none;
-            mix-blend-mode: unset;
-            white-space: pre;
-            word-spacing: 175px;
-        }
-        .enter {
-            position: absolute;
-            bottom: 5%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-            font-size: 35px;
-            font-weight: bold;
-            -webkit-text-fill-color: transparent;
-            -webkit-text-stroke: 1px white;
-            background: none;
-            mix-blend-mode: unset;
             white-space: pre;
         }
-
-        .binary-rain {
+        .content { top: 50%; font-size: 14px; word-spacing: 175px; }
+        .enter   { bottom: 5%; font-size: 35px; }
+        .second-page {
             position: absolute;
-            top: 0;
+            top: 100%;
             left: 0;
             width: 100%;
             height: 100%;
-            overflow: hidden;
-            color: green;
-            font-size: 26.4px;
-            font-family: monospace;
-            pointer-events: none;
+            background: #fff;
         }
-        .forcefield-trail {
-            position: absolute;
-            width: 80px;
-            height: 80px;
-            background: radial-gradient(circle, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 100%);
-            border-radius: 50%;
-            pointer-events: none;
-            opacity: 1;
-            transition: opacity 1s ease-out;
-        }
-        .page-wrapper {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            transition: transform 2s ease-in-out;
-        }
-        .second-page {
-            position: absolute;
-            top: 100vh;
-            width: 100%;
-            height: 100%;
-            background-color: white;
+
+        /* Phones: stack the title instead of spreading it 175px per word */
+        @media (max-width: 700px) {
+            .content { width: 90%; white-space: normal; word-spacing: 0; }
+            .content h1 { font-size: 2.25rem; }
+            .enter { font-size: 26px; }
         }
     </style>
 </head>
 <body>
     <div class="page-wrapper">
-        <div class="page-container">
-            <div class="binary-rain"></div>
-            <div class="content">
-                <h1>My Portfolio Showcase</h1>
-            </div>
+        <canvas id="rain"></canvas>
+        <div class="content">
+            <h1>My Portfolio Showcase</h1>
         </div>
         <div class="enter">
             <p>Click to Enter</p>
         </div>
         <div class="second-page"></div>
     </div>
+
     <script>
-        const binaryContainer = document.querySelector('.binary-rain');
-        let mouseX = window.innerWidth / 2;
-        let mouseY = window.innerHeight / 2;
-        const forceFieldRadius = 47.36;
+        const wrapper = document.querySelector('.page-wrapper');
+        const canvas = document.getElementById('rain');
+        const ctx = canvas.getContext('2d');
 
-        function createBinarySymbol(x, y) {
-            const symbol = document.createElement('div');
-            symbol.innerText = Math.random() > 0.5 ? '1' : '0';
-            symbol.style.position = 'absolute';
-            symbol.style.left = x + 'px';
-            symbol.style.top = y + 'px';
-            symbol.style.color = 'green';
-            symbol.style.fontSize = '26.4px';
-            binaryContainer.appendChild(symbol);
-            animateBinarySymbol(symbol);
+        const touch  = matchMedia('(hover: none)').matches;
+        const FONT   = touch ? 20 : 26.4;   // digit size (px)
+        const RATE   = touch ? 70 : 180;    // new digits per second
+        const MAX    = touch ? 160 : 600;   // digits alive at once
+        const RADIUS = 47.36;               // repel radius around pointer
+
+        if (touch) document.querySelector('.enter p').textContent = 'Tap to Enter';
+
+        let w, h, dpr;
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = window.innerWidth;
+            h = window.innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.font = FONT + 'px monospace';
+            ctx.textBaseline = 'top';
         }
+        resize();
+        addEventListener('resize', resize);
 
-        function animateBinarySymbol(symbol) {
-            let speed = Math.random() * 5 + 2;
-            function fall() {
-                let currentTop = parseFloat(symbol.style.top);
-                let currentLeft = parseFloat(symbol.style.left);
-                let dx = currentLeft - mouseX;
-                let dy = currentTop - mouseY;
-                let distance = Math.sqrt(dx * dx + dy * dy);
-                let repulsionFactor = distance < forceFieldRadius ? (forceFieldRadius - distance) / forceFieldRadius : 0;
-                
-                if (currentTop < window.innerHeight) {
-                    let moveX = repulsionFactor * dx * 0.5;
-                    let moveY = speed + repulsionFactor * dy * 0.5;
-                    symbol.style.left = currentLeft + moveX + 'px';
-                    symbol.style.top = currentTop + moveY + 'px';
-                    requestAnimationFrame(fall);
-                } else {
-                    symbol.remove();
-                }
+        // soft dark spot that follows the cursor (pre-drawn once)
+        const spot = document.createElement('canvas');
+        spot.width = spot.height = 80;
+        const sc = spot.getContext('2d');
+        const g = sc.createRadialGradient(40, 40, 0, 40, 40, 40);
+        g.addColorStop(0, 'rgba(0,0,0,0.5)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        sc.fillStyle = g;
+        sc.fillRect(0, 0, 80, 80);
+
+        let mx = touch ? -9999 : w / 2;
+        let my = touch ? -9999 : h / 2;
+        const trail = [];
+
+        addEventListener('pointermove', e => {
+            mx = e.clientX;
+            my = e.clientY;
+            if (!touch) trail.push({ x: mx, y: my, t: performance.now() });
+        });
+        const release = e => { if (e.pointerType === 'touch') mx = my = -9999; };
+        addEventListener('pointerup', release);
+        addEventListener('pointercancel', release);
+
+        const drops = [];
+        let last = performance.now();
+        let acc = 0;
+
+        // One loop for everything (the old version ran one rAF loop per digit)
+        function frame(now) {
+            const dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+            const k = dt * 60;                       // keeps speed identical at any fps
+
+            acc += dt * RATE;
+            while (acc >= 1 && drops.length < MAX) {
+                acc -= 1;
+                drops.push({
+                    x: Math.random() * w,
+                    y: 0,
+                    v: Math.random() * 5 + 2,
+                    s: Math.random() > 0.5 ? '1' : '0'
+                });
             }
-            fall();
-        }
+            acc = Math.min(acc, 1);
 
-        document.addEventListener('mousemove', (event) => {
-            mouseX = event.clientX;
-            mouseY = event.clientY;
-            createForceFieldTrail(mouseX, mouseY);
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = 'green';
+
+            for (let i = drops.length - 1; i >= 0; i--) {
+                const d = drops[i];
+                if (d.y >= h) {
+                    drops[i] = drops[drops.length - 1];
+                    drops.pop();
+                    continue;
+                }
+                const dx = d.x - mx;
+                const dy = d.y - my;
+                const dist = Math.hypot(dx, dy);
+                const rf = dist < RADIUS ? (RADIUS - dist) / RADIUS : 0;
+                d.x += rf * dx * 0.5 * k;
+                d.y += (d.v + rf * dy * 0.5) * k;
+                ctx.fillText(d.s, d.x, d.y);
+            }
+
+            while (trail.length && now - trail[0].t > 1000) trail.shift();
+            for (const p of trail) {
+                ctx.globalAlpha = Math.max(0, 1 - (now - p.t) / 1000);
+                ctx.drawImage(spot, p.x - 40, p.y - 40);
+            }
+            ctx.globalAlpha = 1;
+
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+
+        let entering = false;
+        addEventListener('click', () => {
+            if (entering) return;
+            entering = true;
+            wrapper.style.transform = 'translateY(-100%)';
+            setTimeout(() => { window.location.href = 'home/home.html'; }, 2000);
         });
 
-        function createForceFieldTrail(x, y) {
-            const trail = document.createElement('div');
-            trail.className = 'forcefield-trail';
-            trail.style.left = x - 40 + 'px';
-            trail.style.top = y - 40 + 'px';
-            document.body.appendChild(trail);
-            setTimeout(() => trail.style.opacity = '0', 10);
-            setTimeout(() => trail.remove(), 1000);
-        }
-
-        setInterval(() => {
-            for (let i = 0; i < 9; i++) {
-                createBinarySymbol(Math.random() * window.innerWidth, 0);
+        // Back button (bfcache) would otherwise return to the slid-away white page
+        addEventListener('pageshow', e => {
+            if (e.persisted) {
+                entering = false;
+                wrapper.style.transform = '';
             }
-        }, 50);
-
-        document.addEventListener('click', () => {
-            document.querySelector('.page-wrapper').style.transform = 'translateY(-100vh)';
-            setTimeout(() => {
-                window.location.href = "home/home.html";
-            }, 2000);
         });
     </script>
 </body>
