@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Works Gallery</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @font-face {
             font-family: 'Montreal-Regular';
@@ -24,6 +23,7 @@
             align-items: center;
             justify-content: center;
             min-height: 100vh;
+            min-height: 100svh;
             margin: 0;
             font-family: 'Montreal-Regular', sans-serif;
         }
@@ -63,7 +63,7 @@
             border: 2.5px solid #111;
             padding: 16px;
             z-index: 1000;
-            width: 460px;
+            width: min(460px, calc(100vw - 32px));
             height: 340px;
             display: none;
             box-shadow: 0 16px 48px rgba(0,0,0,0.15);
@@ -218,6 +218,26 @@
             width: 0;
             height: 0;
         }
+        /* replaces the Tailwind CDN script (only 3 layouts were used) */
+        *, *::before, *::after { box-sizing: border-box; }
+        body { line-height: 1.5; }
+        .gallery { width: 100%; max-width: 72rem; padding: 0 1.5rem; margin-top: 4rem; }
+        .gallery-label {
+            font-size: 0.75rem; line-height: 1rem; text-transform: uppercase;
+            letter-spacing: 0.1em; color: #9ca3af; font-weight: 700;
+            margin: 0 0 1rem; text-align: center;
+        }
+        .project-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+        @media (min-width: 768px) {
+            .gallery-label { text-align: left; }
+            .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 600px) {
+            .scroll-container { padding: 0 16px; }
+            .text1, .text2 { font-size: 18px; }
+            .word-box { margin-right: 14px; }
+            .project-item { font-size: 18px; min-height: 100px; }
+        }
     </style>
 </head>
 <body>
@@ -252,9 +272,9 @@
     <div id="transitionOverlay"></div>
 
     <!-- Main Portfolio Gallery Grid -->
-    <div class="w-full max-w-6xl px-6 mt-16" id="galleryContainer">
-        <h1 class="text-xs uppercase tracking-widest text-gray-400 font-bold mb-4 text-center md:text-left">Interactive Showcase</h1>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="projectsContainer"></div>
+    <div class="gallery" id="galleryContainer">
+        <h1 class="gallery-label">Interactive Showcase</h1>
+        <div class="project-grid" id="projectsContainer"></div>
     </div>
 
     <script>
@@ -332,6 +352,7 @@
         const overlayBackdrop = document.getElementById("overlayBackdrop");
         const transitionOverlay = document.getElementById("transitionOverlay");
         
+        const canHover = matchMedia("(hover: hover)").matches;
         let mouseX = 0;
         let mouseY = 0;
         let slideshowInterval = null;
@@ -355,8 +376,10 @@
                 projectItem.textContent = project.name;
                 projectItem.dataset.index = index;
 
-                projectItem.addEventListener("mouseenter", () => showScreenshots(index));
-                projectItem.addEventListener("mouseleave", () => hideScreenshots());
+                if (canHover) {
+                    projectItem.addEventListener("mouseenter", () => showScreenshots(index));
+                    projectItem.addEventListener("mouseleave", () => hideScreenshots());
+                }
                 projectItem.addEventListener("click", () => triggerMorphTransition(index));
 
                 projectsContainer.appendChild(projectItem);
@@ -435,8 +458,8 @@
         }
 
         function positionOverlay() {
-            const overlayWidth = 460;  
-            const overlayHeight = 340; 
+            const overlayWidth = screenshotsOverlay.offsetWidth || 460;
+            const overlayHeight = 340;
             
             let left = mouseX + 24;
             let top = mouseY + 24;
@@ -464,6 +487,10 @@
         /* Slowed-down morph transition (1.2s) */
         function triggerMorphTransition(projectIndex) {
             const project = projects[projectIndex];
+            if (!canHover) {
+                if (project.url && project.url !== "#") window.location.href = project.url;
+                return;
+            }
             const activeImage = screenshotsOverlay.querySelector(".screenshot-container.active img");
             
             let startRect;

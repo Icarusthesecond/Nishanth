@@ -13,17 +13,17 @@
 
         @font-face {
             font-family: 'Montreal-Regular';
-            src: url('/work/Montreal-Regular.woff') format('woff');
+            src: url('Montreal-Regular.woff') format('woff');
         }
 
         @font-face {
             font-family: 'Montreal-Bold';
-            src: url('/work/Montreal-Bold.woff') format('woff');
+            src: url('Montreal-Bold.woff') format('woff');
         }
 
         @font-face {
             font-family: 'Montreal-Italic';
-            src: url('/work/Montreal-Italic.woff') format('woff');
+            src: url('Montreal-Italic.woff') format('woff');
         }
         @font-face {
             font-family: 'Galgo-Medium';
@@ -40,6 +40,7 @@
             align-items: center;
             justify-content: center;
             height: 90vh;
+            height: 90svh;
             background-color: black;
             font-family: 'Montreal-Bold';
             overflow: hidden;
@@ -58,7 +59,8 @@
         }
 
         .transition-text, .new-text {
-            font-size: 5rem;
+            font-size: clamp(2.25rem, 11vw, 5rem);
+            white-space: nowrap;
             font-weight: bold;
             color: gray;
             position: absolute;
