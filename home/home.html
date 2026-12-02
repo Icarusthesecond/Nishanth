@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>Home Page</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" >
     <style>
         @font-face {
             font-family: 'Montreal-Regular';
@@ -149,12 +149,31 @@
             visibility: visible;
         }
 
+        /* ---- responsive fixes ---- */
         .port {
+            flex: 0 0 auto;
             width: 400px;
-            height: 605px;
-            top: 0;
-            align-items: right;
-            position: relative;
+            max-width: 100%;
+            height: auto;
+            aspect-ratio: 400 / 605;
+            object-fit: cover;
+            object-position: center top;
+        }
+        .scroll-text, .cont, .conti { overflow-wrap: anywhere; }
+
+        @media (max-width: 900px) {
+            body { padding-top: 60px; }                /* room for the fixed nav */
+            .container { padding: 5px 16px; }
+            .container.hero { flex-direction: column; gap: 16px; }
+            .hi { font-size: clamp(1.75rem, 8vw, 3rem); }
+            .scroll-text { max-width: 100%; }
+            .port { width: min(100%, 360px); }
+            .s { position: static; display: block; text-align: center; padding: 24px 16px; }
+        }
+        @media (max-width: 600px) {
+            .scroll-container { padding: 0 16px; }
+            .text1, .text2 { font-size: 18px; }
+            .word-box { margin-right: 14px; }
         }
     </style>
         <script defer>
@@ -199,12 +218,12 @@
         </div>
     </div>
     
-    <div class="container">
+    <div class="container hero">
 
             <div class="scroll-text">
                 <h1 class="hi">Hi, Welcome to my portfolio. I'm <span class="name">Nishanth Naidu</span>- A cybersecurity student and creative web designer.</h1>
             </div>
-            <img class="port" src="IMG_20231209_150854.jpg">
+            <img class="port" src="IMG_20231209_150854.jpg" alt="Portrait of Nishanth Naidu" width="400" height="605" decoding="async">
         </div>
 
     <div class="container"><div class="scroll-text"><h2 class="cont">About Me</h2></div></div>
@@ -215,6 +234,4 @@
     <div class="container"><div class="scroll-text"><p class="conti">nishanthnaidu268@gmail.com</p></div></div>
     <sub class="s">&copy; 2025 My Portfolio. All rights reserved</sub>
 </body>
-</html>
-
 </html>
